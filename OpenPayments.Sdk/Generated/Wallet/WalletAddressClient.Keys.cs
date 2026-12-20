@@ -22,14 +22,8 @@ public partial class WalletAddressClient
         );
 
         var urlBuilder_ = new StringBuilder(walletAddress);
-        if (!walletAddress.EndsWith("jwks.json", StringComparison.Ordinal))
-        {
-            if (!walletAddress.EndsWith('/'))
-            {
-                urlBuilder_.Append('/');
-            }
-            urlBuilder_.Append("jwks.json");
-        }
+        // Match the generated key request, which appends jwks.json to the wallet address.
+        urlBuilder_.Append("jwks.json");
 
         PrepareRequest(client_, request_, urlBuilder_);
         var url_ = urlBuilder_.ToString();
