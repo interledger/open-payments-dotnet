@@ -1,4 +1,6 @@
 using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using OpenPayments.Sdk.Generated.Wallet;
 
 namespace OpenPayments.Sdk.Clients;
@@ -50,9 +52,39 @@ internal abstract class WalletAddressClientBase
     )
     {
         string walletAddress = GetWalletAddressUrl(walletAddressOrPaymentPointer);
-        return await _client
-            .GetWalletAddressKeysAsync(walletAddress, cancellationToken)
+        if (!walletAddress.EndsWith("jwks.json", StringComparison.Ordinal))
+        {
+            walletAddress = walletAddress.TrimEnd('/') + "/jwks.json";
+        }
+
+        using var response = await _httpClient
+            .GetAsync(walletAddress, cancellationToken)
             .ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        var document = JObject.Parse(json);
+        if (document["keys"] is JArray keys)
+        {
+            document["keys"] = new JArray(keys.Where(IsSupportedKey));
+        }
+
+        return JsonConvert.DeserializeObject<JsonWebKeySet>(document.ToString())
+            ?? new JsonWebKeySet();
+    }
+
+    private static bool IsSupportedKey(JToken key)
+    {
+        return Matches(key, "alg", "EdDSA")
+            && Matches(key, "kty", "OKP")
+            && Matches(key, "crv", "Ed25519");
+    }
+
+    private static bool Matches(JToken key, string field, string expected)
+    {
+        var value = key[field];
+        return value == null
+            || value.Type != JTokenType.String
+            || string.Equals(value.Value<string>(), expected, StringComparison.Ordinal);
     }
 
     private static string NormalizeWalletAddress(string input)
