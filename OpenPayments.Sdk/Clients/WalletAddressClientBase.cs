@@ -51,7 +51,7 @@ internal abstract class WalletAddressClientBase
     {
         string walletAddress = GetWalletAddressUrl(walletAddressOrPaymentPointer);
         return await _client
-            .GetWalletAddressKeysAsync(walletAddress, cancellationToken)
+            .GetWalletAddressKeysSkippingUnsupportedAsync(walletAddress, cancellationToken)
             .ConfigureAwait(false);
     }
 
