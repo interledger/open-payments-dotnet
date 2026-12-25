@@ -45,6 +45,35 @@ public class WalletAddressKeys_Tests
     }
 
     [Fact]
+    public async Task GetWalletAddressKeysAsync_MalformedEd25519Key_ThrowsApiException()
+    {
+        var body = """
+            {
+              "keys": [
+                {
+                  "kid": "test-kid",
+                  "alg": "EdDSA",
+                  "kty": "OKP",
+                  "crv": "Ed25519",
+                  "x": "public-key"
+                },
+                {
+                  "alg": "EdDSA",
+                  "kty": "OKP",
+                  "crv": "Ed25519",
+                  "x": "abc"
+                }
+              ]
+            }
+            """;
+        var client = new UnauthenticatedClient(CreateClient(HttpStatusCode.OK, body, _ => { }));
+
+        var act = () => client.GetWalletAddressKeysAsync("https://example.com/alice");
+
+        await act.Should().ThrowAsync<ApiException>();
+    }
+
+    [Fact]
     public async Task GetWalletAddressKeysAsync_NotFound_ThrowsApiException()
     {
         var client = new UnauthenticatedClient(
